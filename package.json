@@ -2,7 +2,7 @@
   "name": "dsh-misrnderstafd",
   "version": "2.2.0",
   "description": "误会模式：按概率换掉你输入里的一个名词或动词，只改 AI 看到的那一份。",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "./index.js",
   "exports": {
