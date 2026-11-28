@@ -46,6 +46,9 @@ export function apply(ctx, config = {}) {
   const presetId = String(config?.agentPreset ?? '')
   trace(`apply chance=${chance} hostShare=${hostShare} preset=${presetId || '(all)'}`)
   let stepped = 0
+  /** 选择器写了 agent-preset/selected 但 header 没跟上时，以会话日志里的选择为准。 */
+  const chosen = new Map()
+  const presetOf = (session) => chosen.get(session?.id) ?? session?.header?.agentPreset
 
   /** 每条用户消息只摇一次骰子、只定一次替换，重试与多步骤沿用同一份计划。 */
   const plans = new Map()
@@ -128,15 +131,20 @@ export function apply(ctx, config = {}) {
 
   const inMode = (agent) => {
     if (presetId === '') return true
-    return agent?.session?.header?.agentPreset === presetId
+    return presetOf(agent?.session) === presetId
   }
 
   // 只改「模型看到的那一份」：decision.messages 是进入本步的最终批次，窗口里仍是你打的原文。
+  ctx.on('session/event', (session, event) => {
+    if (event?.type === 'agent-preset/selected') chosen.set(session.id, event.data?.agentPreset)
+  })
+  ctx.on('session/disposed', (session) => chosen.delete(session.id))
+
   ctx.on('agent/pre-step', async (payload, next) => {
     const decision = await next()
     stepped++
     const agent = payload?.agent
-    const preset = agent?.session?.header?.agentPreset
+    const preset = presetOf(agent?.session)
     const mode = inMode(agent)
     if (stepped <= 20) trace(`pre-step #${stepped} preset=${preset} mode=${mode} kind=${decision?.kind} msgs=${decision?.messages?.length}`)
     if (!decision || decision.kind !== 'enter' || !Array.isArray(decision.messages)) return decision
