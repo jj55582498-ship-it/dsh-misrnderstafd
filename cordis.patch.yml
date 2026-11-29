@@ -7,5 +7,7 @@
         # 1 = 每条都动手，用于调试；日常调回 0.2
         chance: 1.0
         hostShare: 1.0
+        # 每条命中的消息换几个词：1 到 maxReplace 随机（默认 3，上限 8）。想更疯就调大
+        maxReplace: 3
         # 留空 = 所有模式都触发（调试）；填 oops = 只在误会模式生效
         agentPreset: oops

@@ -1,7 +1,7 @@
 {
   "name": "dsh-misrnderstafd",
   "version": "2.2.1",
-  "description": "误会模式：每条消息随机替换一到两个名词或动词。",
+  "description": "误会模式：每条消息随机替换一到四个名词或动词。",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "./index.js",

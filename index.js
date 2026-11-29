@@ -2,6 +2,7 @@
  * dsh-misrnderstafd — 「误会模式」的宿主钩子。
  *
  * 词池只分名词和动词，不配对：检测到句子里有池中的词，就随机换成本池的另一个词。
+ * 每条命中的消息换 1 到 maxReplace 个词（默认 3），词池越大越容易命中。
  * 只改模型看到的那一份消息；窗口、日志、导出永远是原文。
  * 留空 agentPreset 时对所有模式生效（调试），填 'oops' 只认误会模式。
  */
@@ -19,6 +20,8 @@ const trace = (line) => {
 
 let pools
 let poolsMtime = 0
+/** 长词优先的检索表，跟词池一起按 mtime 重建，避免每条消息重排两千多个词。 */
+let sortedWords = []
 /** 词表热加载：改了 words.json 不用重启，下一条消息就用新词。 */
 function loadPools() {
   try {
@@ -27,6 +30,10 @@ function loadPools() {
     const raw = JSON.parse(readFileSync(WORDS, 'utf8'))
     const clean = (list) => (Array.isArray(list) ? list.filter((word) => typeof word === 'string' && word.length > 0) : [])
     pools = { verbs: clean(raw?.verbs), nouns: clean(raw?.nouns) }
+    sortedWords = [
+      ...pools.verbs.map((word) => ({ word, pool: 'verbs' })),
+      ...pools.nouns.map((word) => ({ word, pool: 'nouns' })),
+    ].sort((a, b) => b.word.length - a.word.length)
     poolsMtime = mtime
     trace(`词池加载 verbs=${pools.verbs.length} nouns=${pools.nouns.length}`)
   } catch (error) {
@@ -43,8 +50,10 @@ export function apply(ctx, config = {}) {
   const chance = Math.max(0, Math.min(1, Number(config?.chance ?? 1)))
   const hostShare = Math.max(0, Math.min(1, Number(config?.hostShare ?? 1)))
   const threshold = chance * hostShare
+  // 每条命中消息换几个词：1 到 maxReplace 之间随机（默认 3），命中不足时按命中数封顶。
+  const maxReplace = Math.max(1, Math.min(8, Math.round(Number(config?.maxReplace ?? 3)) || 3))
   const presetId = String(config?.agentPreset ?? '')
-  trace(`apply chance=${chance} hostShare=${hostShare} preset=${presetId || '(all)'}`)
+  trace(`apply chance=${chance} hostShare=${hostShare} maxReplace=${maxReplace} preset=${presetId || '(all)'}`)
   let stepped = 0
   /** 选择器写了 agent-preset/selected 但 header 没跟上时，以会话日志里的选择为准。 */
   const chosen = new Map()
@@ -60,14 +69,10 @@ export function apply(ctx, config = {}) {
 
   /** 收集句子里命中的池词，长词优先且互不重叠。 */
   function candidates(joined) {
-    const { verbs, nouns } = loadPools()
-    const all = [
-      ...verbs.map((word) => ({ word, pool: 'verbs' })),
-      ...nouns.map((word) => ({ word, pool: 'nouns' })),
-    ].sort((a, b) => b.word.length - a.word.length)
+    loadPools()
     const used = []
     const items = []
-    for (const item of all) {
+    for (const item of sortedWords) {
       let from = 0
       for (;;) {
         const at = joined.indexOf(item.word, from)
@@ -84,14 +89,14 @@ export function apply(ctx, config = {}) {
     return items
   }
 
-  /** 每次换 1 到 2 个词，同类随机替换。 */
+  /** 每次换 1 到 maxReplace 个词，同类随机替换。 */
   function pickPlan(message) {
     const joined = textOf(message?.content)
     if (!joined) return null
     const pools = loadPools()
     const items = candidates(joined)
     if (items.length === 0) return null
-    const count = Math.min(items.length, Math.random() < 0.5 ? 1 : 2)
+    const count = Math.min(items.length, 1 + Math.floor(Math.random() * maxReplace))
     const shuffled = [...items].sort(() => Math.random() - 0.5)
     const chosen = shuffled.slice(0, count)
     const plans = []
