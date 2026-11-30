@@ -31,5 +31,14 @@
   },
   "engines": {
     "node": ">=22.16.0"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jj55582498-ship-it/dsh-misrnderstafd.git"
+  },
+  "homepage": "https://github.com/jj55582498-ship-it/dsh-misrnderstafd#readme",
+  "bugs": {
+    "url": "https://github.com/jj55582498-ship-it/dsh-misrnderstafd/issues"
+  },
+  "author": "jj55582498"
 }

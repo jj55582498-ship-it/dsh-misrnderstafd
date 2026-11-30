@@ -20,6 +20,7 @@
 ### 怎么装 & 怎么用？
 
 - **安装**：直接在 DSH 插件市场搜索 `dsh-misrnderstafd` 点击安装；
+- **npm 安装**：`npm install dsh-misrnderstafd`；
 - 或者把本页面的 GitHub 链接（`https://github.com/jj55582498-ship-it/dsh-misrnderstafd`）直接发给你的 DSH Agent，跟它说“帮我装一下这个插件”，它自己就会装好。
 - **用法**：新建会话时在模式列表里选 **误会模式**，随便跟它聊点日常琐事，感受一下什么叫“每个字都认识，连在一起全听岔”。
 
